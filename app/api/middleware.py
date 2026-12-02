@@ -6,6 +6,7 @@ import logging
 import re
 import time
 import uuid
+from collections import defaultdict, deque
 from collections.abc import Callable
 from datetime import datetime
 
@@ -162,6 +163,43 @@ class RequestBodyLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+class RequestRateLimitMiddleware(BaseHTTPMiddleware):
+    """Bound accidental or abusive request bursts per caller.
+
+    This process-local guard is a last line of defence for a single compute
+    node. Production deployments should also enforce the same limit at the
+    load balancer/API gateway so limits are shared across replicas.
+    """
+
+    def __init__(self, app, *, max_requests: int, window_seconds: int = 60) -> None:
+        super().__init__(app)
+        self._max_requests = max_requests
+        self._window_seconds = window_seconds
+        self._requests: dict[str, deque[float]] = defaultdict(deque)
+
+    async def dispatch(self, request: Request, call_next):
+        if request.url.path in _PUBLIC_PATHS:
+            return await call_next(request)
+        principal = getattr(getattr(request, "state", None), "principal", None)
+        identity = getattr(principal, "subject", None)
+        if not identity:
+            identity = request.client.host if request.client else "unknown"
+        now = time.monotonic()
+        bucket = self._requests[identity]
+        cutoff = now - self._window_seconds
+        while bucket and bucket[0] <= cutoff:
+            bucket.popleft()
+        if len(bucket) >= self._max_requests:
+            response = JSONResponse(
+                status_code=429,
+                content={"detail": "Rate limit exceeded. Try again shortly."},
+            )
+            response.headers["Retry-After"] = str(self._window_seconds)
+            return response
+        bucket.append(now)
+        return await call_next(request)
+
+
 class RequestObservabilityMiddleware(BaseHTTPMiddleware):
     """Log request metadata and record counters without logging bodies."""
 
@@ -186,4 +224,33 @@ class RequestObservabilityMiddleware(BaseHTTPMiddleware):
                 "duration_ms": duration_ms,
             },
         )
+        return response
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Add conservative browser security headers to every API response.
+
+    The compute service is an API, not a browser document host.  Explicitly
+    disabling framing, content sniffing, and ambient browser capabilities keeps
+    accidental exposure safe even when a deployment proxy is misconfigured.
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "camera=(), geolocation=(), microphone=(), payment=()",
+        )
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        )
+        if request.url.scheme == "https":
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains",
+            )
         return response

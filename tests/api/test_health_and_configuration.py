@@ -37,6 +37,20 @@ def test_liveness_and_readiness_report_local_authorities(api_context) -> None:
     assert components["firebase"] == "disabled"
 
 
+def test_api_responses_include_security_headers(api_context) -> None:
+    response = api_context["client"].get("/health/live")
+
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert "default-src 'none'" in response.headers["content-security-policy"]
+
+
+def test_liveness_is_not_rate_limited(api_context) -> None:
+    for _ in range(3):
+        assert api_context["client"].get("/health/live").status_code == 200
+
+
 def test_environment_configuration_is_immutable_and_validated() -> None:
     settings = APISettings.from_environment(
         {

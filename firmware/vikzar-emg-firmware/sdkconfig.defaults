@@ -1,0 +1,45 @@
+# Baseline sdkconfig for the Vikzar EMG Band firmware.
+#
+# Target: ESP32-C3, per the VIKZAR Hardware Summary's EMG strap BOM
+# ("Microcontroller (MCU) | ESP32-C3 Development Board"). This is a
+# genuinely different chip from the Smart Pod's ESP32-S3-MINI-1-N8 —
+# see this project's top-level CMakeLists.txt for why that means a
+# separate top-level project rather than a Kconfig choice within the
+# existing one.
+#
+# Bluetooth/FreeRTOS/logging settings mirror
+# ../vikzar-pod-firmware/sdkconfig.defaults exactly — same NimBLE-only,
+# peripheral-only, single-connection role, same static-allocation and
+# task/log defaults. Not verified with a real `idf.py set-target
+# esp32c3 && idf.py build` in this environment (no ESP-IDF toolchain
+# installed — see the top-level README.md), same disclosure as the
+# Smart Pod project's own sdkconfig.defaults.
+
+CONFIG_IDF_TARGET="esp32c3"
+
+# No CONFIG_ESPTOOLPY_FLASHSIZE_* override here, deliberately: the
+# hardware summary names only "ESP32-C3 Development Board" with no
+# flash-size figure, unlike the Smart Pod PCB's confirmed "N8" (8MB).
+# ESP-IDF's own default for a generic ESP32-C3 dev board applies until a
+# specific board/flash size is confirmed — not guessed at here.
+
+# --- Bluetooth: NimBLE only, no Bluedroid/classic BT, peripheral-only role ---
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_CONTROLLER_ONLY=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_ROLE_CENTRAL_DISABLED=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER_DISABLED=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER_DISABLED=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+
+# --- Static allocation in the hot path (section 1, design principle 1) ---
+CONFIG_BT_NIMBLE_MSYS1_BLOCK_COUNT=24
+
+# --- FreeRTOS / task stacks ---
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+CONFIG_FREERTOS_HZ=1000
+
+# --- Logging: INFO by default, DEBUG available per-module via
+# vikzar_log's tags without a full firmware rebuild's log level change ---
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y

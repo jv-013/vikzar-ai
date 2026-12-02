@@ -1,0 +1,22 @@
+idf_component_register(
+    SRCS
+        "src/vikzar_tasks_init.c"
+        "src/task_sensor_sample.c"
+        "src/task_packet_encoder.c"
+        "src/task_ble_service.c"
+        "src/task_command_processor.c"
+        "src/task_telemetry_power.c"
+    INCLUDE_DIRS
+        "include"
+    PRIV_INCLUDE_DIRS
+        "src"
+    REQUIRES
+        freertos
+        esp_timer
+        vdpp
+        vikzar_config
+        vikzar_log
+        vikzar_state_machine
+        vikzar_ble
+        bioamp_candy
+)

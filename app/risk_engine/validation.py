@@ -100,11 +100,30 @@ class RiskInputValidator:
                     "Configured muscle-activity predictions must be non-negative."
                 )
             values_by_prediction[prediction.prediction_id] = values
+            # Cohort identity is the published RawFeatureVector itself, not
+            # each group's own window boundary. source_feature_vector_id is
+            # a fresh uuid4 assigned once per Publisher cycle (see
+            # app/etl/publisher/publisher.py) and source_timestamp is that
+            # same vector's single shared timestamp -- both are copied
+            # unmodified into every group's InferenceMetadata built from
+            # that one vector, so left/right predictions from the same
+            # cycle always share them exactly. window_start/window_end are
+            # deliberately excluded here: each group's Windower anchors its
+            # own first window independently (see
+            # app.etl.aggregation.FeatureSetAggregator's docstring), so two
+            # real, correctly-synchronized Smart Pods can report window
+            # boundaries that differ by a small, real clock skew (BLE
+            # connection/notification timing) even though both describe the
+            # same synchronized capture cycle. Keying on window bounds would
+            # reject that real, expected skew; source_feature_vector_id
+            # alone is already a complete and reliable cohort identity.
+            # WorkloadAnalyzer (app/risk_engine/workload.py) still reads the
+            # true, per-group window_start/window_end from metadata directly
+            # for its own exposure-time computation -- nothing here alters
+            # those values, only what identifies "the same cohort".
             cohort_key = (
                 metadata.source_feature_vector_id,
                 metadata.source_timestamp,
-                metadata.window_start,
-                metadata.window_end,
             )
             cohort = cohorts.setdefault(cohort_key, {})
             if metadata.group_id in cohort:
@@ -123,7 +142,6 @@ class RiskInputValidator:
             complete,
             key=lambda item: (
                 item[0][1],
-                item[0][3],
                 item[0][0],
             ),
         )

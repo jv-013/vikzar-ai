@@ -1,0 +1,60 @@
+{
+  "team_id": "pilot-team-1",
+  "capture_id": "training-2026-01-15-am",
+  "athletes": [
+    {
+      "player": {
+        "player_id": "player-001",
+        "age": 21,
+        "sex": "male",
+        "height_cm": 178,
+        "weight_kg": 72,
+        "bmi": 22.7,
+        "dominant_leg": "right",
+        "position": "midfielder",
+        "fitness_level": "competitive"
+      },
+      "wearables": ["VKZ-POD-L-001", "VKZ-POD-R-001"]
+    },
+    {
+      "player": {
+        "player_id": "player-002",
+        "age": 20,
+        "sex": "female",
+        "dominant_leg": "left",
+        "position": "defender"
+      },
+      "wearables": ["VKZ-POD-L-002"]
+    },
+    {
+      "player": {
+        "player_id": "player-003",
+        "age": 22,
+        "sex": "male",
+        "dominant_leg": "right",
+        "position": "forward"
+      },
+      "wearables": ["VKZ-POD-L-003"]
+    },
+    {
+      "player": {
+        "player_id": "player-004",
+        "age": 19,
+        "sex": "female",
+        "dominant_leg": "right",
+        "position": "goalkeeper"
+      },
+      "wearables": ["VKZ-POD-L-004"]
+    },
+    {
+      "player": {
+        "player_id": "player-005",
+        "age": 23,
+        "sex": "male",
+        "dominant_leg": "left",
+        "position": "defender"
+      },
+      "wearables": ["VKZ-POD-L-005"]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+.vscode/
+compile_commands.json
+
+# host_tests build output (tools/host_tests/run.sh)
+tools/host_tests/build/
+
+# ESP-IDF test_apps build artifacts
+components/*/test_apps/*/build/
+components/*/test_apps/*/sdkconfig
+components/*/test_apps/*/sdkconfig.old
+components/*/test_apps/*/managed_components/

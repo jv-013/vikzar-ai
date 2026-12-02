@@ -22,12 +22,13 @@ live endpoint until that happens.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import dataclass
 
 import httpx
 
-from .ingestion_contracts import IngestLiveTickPayload, SubmitAlertPayload
+from .ingestion_contracts import CompleteSessionPayload, IngestLiveTickPayload, StartSessionPayload, SubmitAlertPayload
 
 _TOKEN_REFRESH_URL = "https://securetoken.googleapis.com/v1/token"
 _TOKEN_EXPIRY_SAFETY_MARGIN_SECONDS = 60
@@ -74,6 +75,13 @@ class FirebaseCallableTransport:
         self._client = httpx.AsyncClient(timeout=config.request_timeout_seconds)
         self._cached_id_token: str | None = None
         self._cached_id_token_expires_at: float = 0.0
+        self._refresh_lock = asyncio.Lock()
+
+    async def call_start_session(self, payload: StartSessionPayload) -> None:
+        await self._call("startSession", payload.to_wire())
+
+    async def call_complete_session(self, payload: CompleteSessionPayload) -> None:
+        await self._call("completeSession", payload.to_wire())
 
     async def call_ingest_live_tick(self, payload: IngestLiveTickPayload) -> None:
         await self._call("ingestLiveTick", payload.to_wire())
@@ -116,20 +124,18 @@ class FirebaseCallableTransport:
         long-lived refresh token when it's absent or close to expiry —
         the standard OAuth2/Identity-Platform refresh-token exchange, not
         a bespoke mechanism."""
-        now = time.monotonic()
-        if self._cached_id_token is not None and now < self._cached_id_token_expires_at:
+        async with self._refresh_lock:
+            now = time.monotonic()
+            if self._cached_id_token is not None and now < self._cached_id_token_expires_at:
+                return self._cached_id_token
+
+            response = await self._client.post(
+                _TOKEN_REFRESH_URL,
+                params={"key": self._config.api_key},
+                data={"grant_type": "refresh_token", "refresh_token": self._config.refresh_token},
+            )
+            response.raise_for_status()
+            body = response.json()
+            self._cached_id_token = body["id_token"]
+            self._cached_id_token_expires_at = now + float(body["expires_in"]) - _TOKEN_EXPIRY_SAFETY_MARGIN_SECONDS
             return self._cached_id_token
-
-        response = await self._client.post(
-            _TOKEN_REFRESH_URL,
-            params={"key": self._config.api_key},
-            data={"grant_type": "refresh_token", "refresh_token": self._config.refresh_token},
-        )
-        response.raise_for_status()
-        body = response.json()
-        id_token = body["id_token"]
-        expires_in = float(body["expires_in"])
-
-        self._cached_id_token = id_token
-        self._cached_id_token_expires_at = now + expires_in - _TOKEN_EXPIRY_SAFETY_MARGIN_SECONDS
-        return id_token

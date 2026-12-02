@@ -28,6 +28,7 @@ class StartSessionPayload(BaseModel):
     type: str
     device_ids: tuple[str, ...]
     started_at: datetime
+    capture_id: str | None = None
 
     def to_wire(self) -> dict[str, Any]:
         return _drop_none(
@@ -39,6 +40,7 @@ class StartSessionPayload(BaseModel):
                 "type": self.type,
                 "deviceIds": list(self.device_ids),
                 "startedAt": self.started_at.isoformat(),
+                "captureId": self.capture_id,
             }
         )
 
@@ -85,6 +87,15 @@ class LiveTickMetrics(BaseModel):
         )
 
 
+class MeasuredLiveTickMetrics(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    peak_acceleration_g: float
+
+    def to_wire(self) -> dict[str, float]:
+        return {"peakAccelerationG": self.peak_acceleration_g}
+
+
 class IngestLiveTickPayload(BaseModel):
     """§21.4."""
 
@@ -96,7 +107,7 @@ class IngestLiveTickPayload(BaseModel):
     sequence_number: int
     tick_timestamp: datetime
     connection_status: str
-    metrics: LiveTickMetrics
+    metrics: LiveTickMetrics | MeasuredLiveTickMetrics
     device_battery: dict[str, float] | None = None
     # Additive (Phase 11 Section 3/4) — mirrors device_battery's shape.
     # No current transport reports RSSI; left unset (None) rather than
@@ -152,6 +163,19 @@ class SummaryMetricsPayload(BaseModel):
         )
 
 
+class MeasuredSummaryMetrics(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    sampled_seconds: int
+    peak_acceleration_g: float | None = None
+
+    def to_wire(self) -> dict[str, Any]:
+        return _drop_none({
+            "sampledSeconds": self.sampled_seconds,
+            "peakAccelerationG": self.peak_acceleration_g,
+        })
+
+
 class CompleteSessionPayload(BaseModel):
     """§21.5."""
 
@@ -161,7 +185,7 @@ class CompleteSessionPayload(BaseModel):
     ended_at: datetime
     duration_seconds: int
     status: str
-    summary_metrics: SummaryMetricsPayload
+    summary_metrics: SummaryMetricsPayload | MeasuredSummaryMetrics
     data_completeness: float
     pipeline_version: str
     raw_data_storage_path: str | None = None

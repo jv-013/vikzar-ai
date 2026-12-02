@@ -1,8 +1,21 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+*.DS_Store
 
 # Generated at runtime / by scripts/bootstrap_local_artifacts.py — never
 # source, always reproducible from committed code plus (eventually) real
 # captured data.
 var/
+
+# Local development environments and editor state
+.venv/
+.vscode/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+*.log

@@ -1,0 +1,63 @@
+menu "Vikzar Firmware Configuration"
+
+    choice VIKZAR_DEVICE_ROLE
+        prompt "Device role"
+        default VIKZAR_DEVICE_ROLE_EMG_BAND
+        help
+            Selects whether this firmware build identifies itself as a
+            Universal Smart Pod or an EMG Band on the VDPP/BLE wire
+            (VDPP_v1.0.md section 4, device_identifier field). Defaults
+            to EMG Band in this project (it targets ESP32-C3 and links
+            the bioamp_candy driver, neither of which the Smart Pod role
+            needs) — the choice is left visible rather than removed for
+            symmetry with vikzar-pod-firmware's identical Kconfig, and
+            because vikzar_config's role/laterality logic is genuinely
+            shared, not duplicated, between the two projects.
+
+        config VIKZAR_DEVICE_ROLE_SMART_POD
+            bool "Smart Pod (IMU + FSR)"
+        config VIKZAR_DEVICE_ROLE_EMG_BAND
+            bool "EMG Band (quadriceps / hamstring)"
+    endchoice
+
+    choice VIKZAR_LATERALITY
+        prompt "Laterality"
+        default VIKZAR_LATERALITY_LEFT
+        help
+            Left/right identity, encoded into the VDPP device_identifier
+            field and the BLE advertised local name
+            (VKZ-EMG-L-XXXX / VKZ-EMG-R-XXXX, per
+            11_PRODUCTION_BLE_GATT_SPECIFICATION.md section 3.1).
+
+        config VIKZAR_LATERALITY_LEFT
+            bool "Left"
+        config VIKZAR_LATERALITY_RIGHT
+            bool "Right"
+    endchoice
+
+    choice VIKZAR_DEFAULT_MOUNT_LOCATION
+        prompt "Default mount location"
+        default VIKZAR_MOUNT_LOCATION_THIGH_BAND
+        help
+            Initial value of the VDPP header's mount_location field
+            (VDPP_v1.0.md section 4). Defaults to Thigh band here — the
+            EMG strap's actual wearable placement per the VIKZAR
+            Hardware Summary's electrode/strap guidance — unlike the
+            Smart Pod project's Unspecified default (that device is
+            genuinely mount-agnostic; this one is not: quadriceps/
+            hamstring electrode placement is thigh-specific by
+            construction).
+
+        config VIKZAR_MOUNT_LOCATION_UNSPECIFIED
+            bool "Unspecified"
+        config VIKZAR_MOUNT_LOCATION_SHIN_GUARD
+            bool "Shin guard"
+        config VIKZAR_MOUNT_LOCATION_COMPRESSION_SLEEVE
+            bool "Compression sleeve"
+        config VIKZAR_MOUNT_LOCATION_THIGH_BAND
+            bool "Thigh band"
+        config VIKZAR_MOUNT_LOCATION_COMPRESSION_SHORTS
+            bool "Compression shorts"
+    endchoice
+
+endmenu

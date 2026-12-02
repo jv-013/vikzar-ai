@@ -1,0 +1,5 @@
+idf_component_register(
+    SRCS "test_vdpp_unity.c"
+    INCLUDE_DIRS "."
+    REQUIRES unity vdpp
+)

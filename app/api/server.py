@@ -48,6 +48,8 @@ from .middleware import (
     CorrelationMiddleware,
     RequestBodyLimitMiddleware,
     RequestObservabilityMiddleware,
+    RequestRateLimitMiddleware,
+    SecurityHeadersMiddleware,
     error_response,
 )
 from .orchestration import PipelineOrchestrator
@@ -146,6 +148,12 @@ def create_app(dependencies: ApplicationDependencies) -> FastAPI:
         max_bytes=settings.max_request_bytes,
         clock=dependencies.clock,
     )
+    # Add this before AuthenticationMiddleware so authentication runs first
+    # and the rate limiter can key authenticated traffic by principal subject.
+    app.add_middleware(
+        RequestRateLimitMiddleware,
+        max_requests=settings.rate_limit_per_minute,
+    )
     app.add_middleware(
         AuthenticationMiddleware,
         authenticator=authenticator,
@@ -153,6 +161,7 @@ def create_app(dependencies: ApplicationDependencies) -> FastAPI:
         clock=dependencies.clock,
     )
     app.add_middleware(CorrelationMiddleware, clock=dependencies.clock)
+    app.add_middleware(SecurityHeadersMiddleware)
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,

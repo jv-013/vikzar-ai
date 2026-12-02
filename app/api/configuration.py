@@ -44,6 +44,7 @@ class APISettings(BaseModel):
         default=api_integration_config.DEFAULT_MAX_REQUEST_BYTES,
         ge=1_024,
     )
+    rate_limit_per_minute: int = Field(default=120, ge=1, le=10_000)
     trusted_hosts: tuple[str, ...] = ("127.0.0.1", "localhost", "testserver")
     cors_origins: tuple[str, ...] = ()
 
@@ -135,6 +136,9 @@ class APISettings(BaseModel):
             ),
             max_request_bytes=int(
                 values.get("VIKZAR_MAX_REQUEST_BYTES", "1000000")
+            ),
+            rate_limit_per_minute=int(
+                values.get("VIKZAR_RATE_LIMIT_PER_MINUTE", "120")
             ),
             trusted_hosts=csv(
                 "VIKZAR_TRUSTED_HOSTS",

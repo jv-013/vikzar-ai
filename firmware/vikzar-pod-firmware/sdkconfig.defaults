@@ -1,0 +1,43 @@
+# Baseline sdkconfig for the Vikzar Pod/EMG Band firmware.
+#
+# Target corrected to ESP32-S3-MINI-1-N8 per the production PCB
+# schematic (PCB.sch), which is now the source of truth for MCU/pinout —
+# superseding 12_ESP32_FIRMWARE_ARCHITECTURE.md's ESP32-C3 assumption
+# (see components/vikzar_config/include/vikzar_config.h and this repo's
+# README for what changed). RTOS/BLE-stack choice (ESP-IDF v5.x /
+# FreeRTOS / NimBLE) is unaffected by the MCU correction.
+#
+# "N8" confirms 8 MB flash — resolves the flash-size open item noted in
+# docs/MANUFACTURING_CONFIGURATION.md §5.3. The partition table itself is
+# not re-derived in this phase (out of scope here; not implemented in
+# this repo yet either way).
+#
+# Not verified with a real `idf.py set-target esp32s3 && idf.py build` in
+# this environment (no ESP-IDF toolchain installed — see README.md).
+# Symbol names are believed correct for ESP-IDF v5.x but should be
+# spot-checked (`idf.py menuconfig`) against whatever exact v5.x point
+# release is actually used.
+
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+
+# --- Bluetooth: NimBLE only, no Bluedroid/classic BT, peripheral-only role ---
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_CONTROLLER_ONLY=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_ROLE_CENTRAL_DISABLED=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER_DISABLED=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER_DISABLED=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+
+# --- Static allocation in the hot path (section 1, design principle 1) ---
+CONFIG_BT_NIMBLE_MSYS1_BLOCK_COUNT=24
+
+# --- FreeRTOS / task stacks ---
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+CONFIG_FREERTOS_HZ=1000
+
+# --- Logging: INFO by default, DEBUG available per-module via
+# vikzar_log's tags without a full firmware rebuild's log level change ---
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
